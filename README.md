@@ -1,37 +1,40 @@
-# 宝石消消乐 · 数据结构综合实训
-原仓库：happy_homework_of_BJTU（only for homework）。
+# 宝石消消乐
 
-本项目为 8×8 离线三消游戏，三人协作开发。目前处于 M0 工程准备阶段，尚未实现游戏。C++17；Qt Widgets 为建议方案，GUI 框架待确认。
+北京交通大学数据结构综合实训小组项目。
 
-## 开发入口
-- [文档索引](docs/README.md)
-- [游戏设计](docs/game_design.md)
-- [架构规划](docs/01_architecture.md)
-- [公共接口](docs/02_api.md)
-- [类图与时序图](docs/03_class_diagram.md)
-- [项目分工与计划](docs/04_project_management.md)
-- [测试清单](docs/05_testing.md)
-- [待确认规则](docs/06_decisions.md)
+我们想做一款完整、好玩的单机三消游戏。在经典宝石交换与消除的基础上，加入特殊宝石、冰块、连续消除以及不同的模式和关卡，把课上学到的数据结构和算法用到实际项目中。
 
-## 目录
+## 项目资料
+
+- [游戏设计](docs/game_design.md)：游戏怎么玩、有哪些功能。
+- [工程文档](docs/README.md)：架构、接口、类图及测试参考。
+- [分工与协作](docs/04_project_management.md)：目前的分工和开发建议。
+
+## 开发
+
+目前大致分为游戏逻辑、界面与交互、文档与测试集成三个方向。仓库里放了一些初步设计和工程框架，方便大家开始开发，不是最终方案。
+
+各自负责的部分可以根据实际情况调整，类的划分、数据结构、界面风格、动画和具体实现都欢迎有自己的想法。涉及共同规则和前后端接口时，大家提前沟通即可。
+
 ```text
-docs/           游戏设计及工程文档（Markdown + Mermaid）
-include/gem/    公共接口
-src/core/       游戏逻辑（后端）
-src/storage/    关卡加载与存档
-src/ui/         GUI（前端）
-assets/         图片、音效等资源
-config/         关卡配置
-tests/          编译检查及后续测试
+docs/       设计与工程文档
+include/    公共接口
+src/        游戏源码
+assets/     图片、音效等资源
+config/     关卡配置
+tests/      测试
 ```
 
-## 构建
-需 C++17 编译器与 CMake。当前仅检查公共接口，不需 Qt。
+建议在自己的分支上开发，通过 Pull Request 提交和合并。文档使用 Markdown 和 Mermaid，GitHub 可以直接渲染图表。
+
+## 运行
+
+目前还在开发初期，CMake 工程仅用于检查 C++17 公共接口，暂时没有可玩的游戏。
+
 ```sh
 cmake -S . -B build
 cmake --build build
 ctest --test-dir build -C Debug --output-on-failure
 ```
 
-## 协作
-先确认 docs/06_decisions.md，再冻结 include/gem/contract.hpp。A 负责文档、测试与集成；B 后端；C 前端。独立任务分支开发，通过 PR 共同审核后合并到 main。图表直接写在 Markdown 中，由 GitHub 渲染，无需额外绘图工具。
+完整的构建和运行说明后续随项目完善。

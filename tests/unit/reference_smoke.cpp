@@ -1,13 +1,15 @@
 #include "fixtures/plain_cases.hpp"
 #include <iostream>
-#include <random>
+#include <utility>
 #include <string>
 
 using namespace gemtest::reference;
 namespace f = gemtest::fixtures;
 
+int checks = 0;
 int failures = 0;
 void check(bool ok, const std::string& name) {
+    ++checks;
     if (!ok) { ++failures; std::cerr << "FAIL: " << name << '\n'; }
 }
 int main() {
@@ -24,14 +26,46 @@ int main() {
     holes[0][7] = 1; holes[3][7] = 2; holes[6][7] = 3;
     fallen[5][7] = 1; fallen[6][7] = 2; fallen[7][7] = 3;
     check(applyGravity(holes) == fallen, "gravity preserves order at right edge");
-    // A small reproducible self-check of the reference, not the production engine.
-    std::mt19937 rng(20261218u);
-    for (int n = 0; n < 100; ++n) {
-        Board b{};
-        for (auto& row : b) for (auto& v : row) v = static_cast<int>(rng() % 7u);
-        auto once = applyGravity(b);
-        check(applyGravity(once) == once, "gravity idempotence, seed=20261218 case=" + std::to_string(n));
-    }
-    if (failures == 0) std::cout << "Reference self-checks passed (not production tests).\n";
+    auto b = f::cascadeStart();
+    check(findMatches(b).none(), "B03 stable start");
+    std::swap(b[0][0], b[0][1]);
+    check(findMatches(b).none(), "B03 adjacent swap creates no match");
+
+    // Change only the gem that falls into the bottom left corner.
+    auto firstRound = [](int color) {
+        auto board = f::cascadeStart(color);
+        const auto label = "falling color=" + std::to_string(color);
+        check(findMatches(board).none(), label + " stable start");
+        std::swap(board[7][1], board[7][0]);
+        Mask left;
+        for (int y = 5; y < 8; ++y) left.set(index(0,y));
+        check(findMatches(board) == left, label + " left column");
+        for (int y = 5; y < 8; ++y) board[y][0] = 0;
+        board = applyGravity(board);
+        auto first = f::afterFirstFill;
+        first[7][0] = color;
+        for (int y = 0; y < 3; ++y) first[y][0] = 0;
+        check(board == first, label + " before refill");
+        board[0][0] = 3; board[1][0] = 4; board[2][0] = 5;
+        return board;
+    };
+    const auto single = firstRound(2);
+    check(findMatches(single).none(), "B04 stable after one round");
+    check(legalSwaps(single) == std::vector<Swap>{{5*Side, 5*Side+1}}, "B04 only (0,5)-(1,5)");
+    const auto dead = firstRound(4);
+    check(findMatches(dead).none() && legalSwaps(dead).empty(), "H01 stable but dead");
+    b = firstRound(5);
+    expected.reset();
+    for (int x = 0; x < 3; ++x) expected.set(index(x,7));
+    check(b == f::afterFirstFill && findMatches(b) == expected, "B05 round 2 bottom row");
+    for (int x = 0; x < 3; ++x) b[7][x] = 0;
+    b = applyGravity(b);
+    auto second = f::afterSecondFill;
+    for (int x = 0; x < 3; ++x) second[0][x] = 0;
+    check(b == second, "B05 round 2 before refill");
+    b[0][0] = 1; b[0][1] = 2; b[0][2] = 3;
+    check(b == f::afterSecondFill && findMatches(b).none(), "B05 stable finish");
+    check(legalSwaps(b) == std::vector<Swap>{{2*Side+2, 2*Side+3}}, "B05 only (2,2)-(3,2)");
+    if (failures == 0) std::cout << "Reference fixtures: " << checks << " checks passed\n";
     return failures == 0 ? 0 : 1;
 }

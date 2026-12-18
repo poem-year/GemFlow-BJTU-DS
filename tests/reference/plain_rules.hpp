@@ -2,6 +2,8 @@
 #include <array>
 #include <bitset>
 #include <cstddef>
+#include <utility>
+#include <vector>
 
 namespace gemtest::reference {
 // Test-only plain board: 0 is empty, 1..6 are ordinary colors. [y][x].
@@ -38,5 +40,23 @@ inline Board applyGravity(const Board& b) {
             if (b[y][x] != 0) out[write++][x] = b[y][x];
     }
     return out;
+}
+// Full stable ordinary boards only. A pair of row-major cell indices
+// represents one undirected swap, smaller index first.
+using Swap = std::pair<int, int>;
+inline std::vector<Swap> legalSwaps(Board b) {
+    std::vector<Swap> moves;
+    auto tryPair = [&](int x, int y, int u, int v) {
+        std::swap(b[y][x], b[v][u]);
+        if (findMatches(b).any()) moves.emplace_back(y * Side + x, v * Side + u);
+        std::swap(b[y][x], b[v][u]);
+    };
+    for (int y = 0; y < Side; ++y) {
+        for (int x = 0; x < Side; ++x) {
+            if (x + 1 < Side) tryPair(x, y, x+1, y);
+            if (y + 1 < Side) tryPair(x, y, x, y+1);
+        }
+    }
+    return moves;
 }
 } // namespace gemtest::reference
